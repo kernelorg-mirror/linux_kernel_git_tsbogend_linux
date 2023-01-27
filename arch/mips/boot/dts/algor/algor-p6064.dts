@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: GPL-2.0
+/dts-v1/;
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	model = "Algorithmics P6064";
+	compatible = "algor,p6064";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		stdout-path = "serial0:9600n8";
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@0 {
+			compatible = "mips,mips4Kc";
+			reg = <0>;
+
+#if 0
+			clocks = <&pclk>;
+			clock-names = "cpu";
+#endif
+		};
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x2000000>;
+	};
+
+	cpuintc: interrupt-controller {
+		compatible = "mti,cpu-interrupt-controller";
+		#address-cells = <0>;
+		#interrupt-cells = <1>;
+		interrupt-controller;
+	};
+
+	pci {
+		compatible = "algor,bonito-pci";
+		device_type = "pci";
+		#address-cells = <3>;
+		#size-cells = <2>;
+		#interrupt-cells = <1>;
+
+		ranges = <0x02000000 0 0x10000000 0x10000000 0 0x0C000000>,
+			 <0x01000000 0 0x00001000 0x1fd01000 0 0x0000F000>;
+
+		dma-ranges = <0x42000000 0 0x80000000 0x00000000 0 0x04000000>;
+		bus-range = <0x00 0xff>;
+
+		interrupt-map-mask = <0xf800 0 0 7>;
+		interrupt-map = <0x7000 0 0 1 &cpuintc 2>, /* Slot 1 INTA */
+				<0x7000 0 0 2 &cpuintc 2>, /* Slot 1 INTB */
+				<0x7000 0 0 3 &cpuintc 2>, /* Slot 1 INTC */
+				<0x7000 0 0 4 &cpuintc 2>, /* Slot 1 INTD */
+				<0x7800 0 0 1 &cpuintc 2>, /* Slot 2 INTA */
+				<0x7800 0 0 2 &cpuintc 2>, /* Slot 2 INTB */
+				<0x7800 0 0 3 &cpuintc 2>, /* Slot 2 INTC */
+				<0x7800 0 0 4 &cpuintc 2>, /* Slot 2 INTD */
+				<0x8000 0 0 1 &cpuintc 2>, /* Slot 3 INTA */
+				<0x8000 0 0 2 &cpuintc 2>, /* Slot 3 INTB */
+				<0x8000 0 0 3 &cpuintc 2>, /* Slot 3 INTC */
+				<0x8000 0 0 4 &cpuintc 2>, /* Slot 3 INTD */
+				<0x8800 0 0 1 &cpuintc 2>, /* ethernet */
+				<0x9000 0 0 1 &cpuintc 2>, /* PIIX INTA */
+				<0x9000 0 0 2 &cpuintc 2>, /* PIIX INTB */
+				<0x9000 0 0 3 &cpuintc 2>, /* PIIX INTC */
+				<0x9000 0 0 4 &cpuintc 2>, /* PIIX INTD */
+				<0x9800 0 0 1 &cpuintc 2>, /* Slot 4 INTA */
+				<0x9800 0 0 2 &cpuintc 2>, /* Slot 4 INTB */
+				<0x9800 0 0 3 &cpuintc 2>, /* Slot 4 INTC */
+				<0x9800 0 0 4 &cpuintc 2>; /* Slot 4 INTD */
+	};
+
+	isa@0 {
+		compatible = "isa";
+		#address-cells = <2>;
+		#size-cells = <1>;
+		ranges = <1 0 0x1fd00000 0x1000>;
+
+		i8259: interrupt-controller@20 {
+			compatible = "intel,i8259";
+			reg = <1 0x20 0x8>;
+
+			interrupt-controller;
+			#interrupt-cells = <1>;
+
+			interrupt-parent = <&cpuintc>;
+			interrupts = <3>;
+		};
+
+		rtc@70 {
+			compatible = "motorola,mc146818";
+			reg = <1 0x70 0x8>;
+
+			interrupt-parent = <&i8259>;
+			interrupts = <8>;
+		};
+
+		uart0: uart@3f8 {
+			compatible = "ns16550a";
+			reg = <1 0x3f8 0x8>;
+
+			clock-frequency = <1843200>;
+
+			interrupt-parent = <&i8259>;
+			interrupts = <4>;
+		};
+
+		uart1: uart@2f8 {
+			compatible = "ns16550a";
+			reg = <1 0x2f8 0x8>;
+
+			clock-frequency = <1843200>;
+
+			interrupt-parent = <&i8259>;
+			interrupts = <3>;
+		};
+	};
+};

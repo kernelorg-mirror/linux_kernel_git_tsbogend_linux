@@ -502,11 +502,13 @@ int pci_enable_resources(struct pci_dev *dev, int mask)
 			return -EINVAL;
 		}
 
+#if 0
 		if (!r->parent) {
 			pci_err(dev, "can't enable device: BAR %d %pR not claimed\n",
 				i, r);
 			return -EINVAL;
 		}
+#endif
 
 		if (r->flags & IORESOURCE_IO)
 			cmd |= PCI_COMMAND_IO;

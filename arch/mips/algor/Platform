@@ -1,0 +1,6 @@
+#
+# Algorithmics P6064
+#
+cflags-$(CONFIG_ALGOR_P6064)		+=				\
+		-I$(srctree)/arch/mips/include/asm/mach-algor
+load-$(CONFIG_ALGOR_P6064)		+= 0xffffffff80080000

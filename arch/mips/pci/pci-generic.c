@@ -59,6 +59,7 @@ int pci_remap_iospace(const struct resource *res, phys_addr_t phys_addr)
 
 	vaddr = (unsigned long)ioremap(phys_addr, resource_size(res));
 	set_io_port_base(vaddr);
+	printk("remap iospace vaddr %lx physaddr %lx\n", vaddr, phys_addr);
 	return 0;
 }
 #endif

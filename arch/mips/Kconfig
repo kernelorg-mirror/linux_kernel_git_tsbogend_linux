@@ -987,6 +987,30 @@ config CAVIUM_OCTEON_SOC
 		Hikari
 	  Say Y here for most Octeon reference boards.
 
+config ALGOR_P6064
+	bool "Algorithmics P6064"
+	select BOOT_ELF32
+	select BUILTIN_DTB
+	select CEVT_R4K
+	select CSRC_R4K
+	select DMA_NONCOHERENT
+	select HAVE_PCI
+	select IRQ_MIPS_CPU
+	select I8259
+	select ISA
+	select MIPS_L1_CACHE_SHIFT_5
+	select PCI_DRIVERS_GENERIC
+	select RM7000_CPU_SCACHE
+	select SYS_HAS_EARLY_PRINTK
+	select SYS_HAS_CPU_RM7000
+	select SYS_SUPPORTS_32BIT_KERNEL
+	select SYS_SUPPORTS_64BIT_KERNEL
+	select SYS_SUPPORTS_LITTLE_ENDIAN
+	select SWAP_IO_SPACE
+	select USE_OF
+	help
+	  Support Algorithmics P6064.
+
 endchoice
 
 source "arch/mips/alchemy/Kconfig"

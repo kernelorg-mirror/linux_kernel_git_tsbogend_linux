@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0
+subdir-$(CONFIG_ALGOR_P6064)		+= algor
 subdir-$(CONFIG_BMIPS_GENERIC)		+= brcm
 subdir-$(CONFIG_CAVIUM_OCTEON_SOC)	+= cavium-octeon
 subdir-$(CONFIG_FIT_IMAGE_FDT_MARDUK)   += img
