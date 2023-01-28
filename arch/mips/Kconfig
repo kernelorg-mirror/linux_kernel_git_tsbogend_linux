@@ -995,6 +995,7 @@ config ALGOR_P6064
 	select CSRC_R4K
 	select DMA_NONCOHERENT
 	select HAVE_PCI
+	select IRQ_BONITO
 	select IRQ_MIPS_CPU
 	select I8259
 	select ISA
