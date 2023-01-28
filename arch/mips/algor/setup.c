@@ -144,20 +144,7 @@ void __init plat_mem_setup(void)
 	printk("pcimap %x\n", BONITO_PCIMAP);
 	BONITO_PCIMAP = (1 << 18) | (6 << 12) | (5 << 6) | (4 << 0);
 
-#if 0
-	BONITO_INTENSET = BONITO_GPIO_INR(2) | BONITO_GPIO_INR(3);
-	BONITO_INTSTEER = BONITO_GPIO_INR(3);
-#else
-	BONITO_INTENSET = BONITO_ICU_GPIN(2) | BONITO_ICU_GPIN(1);
-	BONITO_INTSTEER = BONITO_ICU_GPIN(1);
-	// BONITO_INTENSET = 0x10000000;
-#if 0
-	BONITO_GPIOIE = BONITO_GPIO_IOW(0) |
-			BONITO_GPIO_IOW(1) |
-			BONITO_GPIO_IOW(2) |
-			BONITO_GPIO_IOW(3);
-#endif
-#endif
+	BONITO_INTSTEER = 0; // FIXME move to PIC code
 	printk("oncfg %x gpio %d gpioie %x inten %x, steer %x pol %x isr %x\n", BONITO_BONPONCFG, BONITO_GPIODATA, BONITO_GPIOIE,
 		BONITO_INTEN, BONITO_INTSTEER, BONITO_INTPOL, BONITO_INTISR);
 
@@ -189,8 +176,6 @@ static unsigned long __init cal_r4koff(void)
 
 	return mips_hpt_frequency / HZ;
 }
-
-
 
 void __init prom_init(void)
 {
