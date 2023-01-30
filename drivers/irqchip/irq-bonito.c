@@ -101,7 +101,7 @@ static int bonito_pic_init(struct device_node *of_node,
 
 	/* Mask interrupts. */
 	writel(0xffffffff, pic->base + BONITO_INTENCLR);
-	gc->mask_cache = 0xffffffff;
+	gc->mask_cache = 0;
 
 	irq_set_chained_handler_and_data(parent_irq,
 					 bonito_irq_dispatch, pic);
