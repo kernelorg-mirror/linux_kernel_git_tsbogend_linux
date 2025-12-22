@@ -256,13 +256,6 @@ typedef enum {
 	CVMX_PKO_CMD_QUEUE_INIT_ERROR
 } cvmx_pko_status_t;
 
-enum cvmx_pow_tag_type {
-	CVMX_POW_TAG_TYPE_ORDERED   = 0L,
-	CVMX_POW_TAG_TYPE_ATOMIC    = 1L,
-	CVMX_POW_TAG_TYPE_NULL	    = 2L,
-	CVMX_POW_TAG_TYPE_NULL_NULL = 3L
-};
-
 union cvmx_ipd_ctl_status {
 	uint64_t u64;
 	struct cvmx_ipd_ctl_status_s {
@@ -1392,25 +1385,6 @@ static inline cvmx_pko_status_t cvmx_pko_send_packet_finish(uint64_t port,
 {
 	return 0;
 }
-
-static inline void cvmx_wqe_set_port(struct cvmx_wqe *work, int port)
-{ }
-
-static inline void cvmx_wqe_set_qos(struct cvmx_wqe *work, int qos)
-{ }
-
-static inline int cvmx_wqe_get_qos(struct cvmx_wqe *work)
-{
-	return 0;
-}
-
-static inline void cvmx_wqe_set_grp(struct cvmx_wqe *work, int grp)
-{ }
-
-static inline void cvmx_pow_work_submit(struct cvmx_wqe *wqp, uint32_t tag,
-					enum cvmx_pow_tag_type tag_type,
-					uint64_t qos, uint64_t grp)
-{ }
 
 #define CVMX_ASXX_RX_CLK_SETX(a, b)	((a) + (b))
 #define CVMX_ASXX_TX_CLK_SETX(a, b)	((a) + (b))
