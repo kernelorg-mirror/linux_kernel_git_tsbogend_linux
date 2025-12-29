@@ -94,7 +94,6 @@ void cvm_oct_note_carrier(struct octeon_ethernet *priv,
 			  union cvmx_helper_link_info li);
 void cvm_oct_link_poll(struct net_device *dev);
 
-extern int pow_receive_groups;
 extern struct net_device *cvm_oct_device[];
 extern atomic_t cvm_oct_poll_queue_stopping;
 extern u64 cvm_oct_tx_poll_interval;

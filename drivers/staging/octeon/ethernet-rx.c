@@ -31,11 +31,7 @@
 
 static atomic_t oct_rx_ready = ATOMIC_INIT(0);
 
-static struct oct_rx_group {
-	int irq;
-	int group;
-	struct napi_struct napi;
-} oct_rx_group[16];
+static struct napi_struct oct_napi;
 
 /**
  * cvm_oct_do_interrupt - interrupt handler.
@@ -179,7 +175,7 @@ static void copy_segments_to_skb(struct cvmx_wqe *work, struct sk_buff *skb)
 	}
 }
 
-static int cvm_oct_poll(struct oct_rx_group *rx_group, int budget)
+static int cvm_oct_poll(int budget)
 {
 	const int	coreid = cvmx_get_core_num();
 	u64	old_group_mask;
@@ -200,14 +196,13 @@ static int cvm_oct_poll(struct oct_rx_group *rx_group, int budget)
 	/* Only allow work for our group (and preserve priorities) */
 	if (OCTEON_IS_MODEL(OCTEON_CN68XX)) {
 		old_group_mask = cvmx_read_csr(CVMX_SSO_PPX_GRP_MSK(coreid));
-		cvmx_write_csr(CVMX_SSO_PPX_GRP_MSK(coreid),
-			       BIT(rx_group->group));
+		cvmx_write_csr(CVMX_SSO_PPX_GRP_MSK(coreid), BIT(POW_RX_GROUP));
 		cvmx_read_csr(CVMX_SSO_PPX_GRP_MSK(coreid)); /* Flush */
 	} else {
 		old_group_mask = cvmx_read_csr(CVMX_POW_PP_GRP_MSKX(coreid));
 		cvmx_write_csr(CVMX_POW_PP_GRP_MSKX(coreid),
 			       (old_group_mask & ~0xFFFFull) |
-			       BIT(rx_group->group));
+			       BIT(POW_RX_GROUP));
 	}
 
 	if (USE_ASYNC_IOBDMA) {
@@ -232,15 +227,15 @@ static int cvm_oct_poll(struct oct_rx_group *rx_group, int budget)
 		if (!work) {
 			if (OCTEON_IS_MODEL(OCTEON_CN68XX)) {
 				cvmx_write_csr(CVMX_SSO_WQ_IQ_DIS,
-					       BIT(rx_group->group));
+					       BIT(POW_RX_GROUP));
 				cvmx_write_csr(CVMX_SSO_WQ_INT,
-					       BIT(rx_group->group));
+					       BIT(POW_RX_GROUP));
 			} else {
 				union cvmx_pow_wq_int wq_int;
 
 				wq_int.u64 = 0;
-				wq_int.s.iq_dis = BIT(rx_group->group);
-				wq_int.s.wq_int = BIT(rx_group->group);
+				wq_int.s.iq_dis = BIT(POW_RX_GROUP);
+				wq_int.s.wq_int = BIT(POW_RX_GROUP);
 				cvmx_write_csr(CVMX_POW_WQ_INT, wq_int.u64);
 			}
 			break;
@@ -411,16 +406,14 @@ static int cvm_oct_poll(struct oct_rx_group *rx_group, int budget)
  */
 static int cvm_oct_napi_poll(struct napi_struct *napi, int budget)
 {
-	struct oct_rx_group *rx_group = container_of(napi, struct oct_rx_group,
-						     napi);
 	int rx_count;
 
-	rx_count = cvm_oct_poll(rx_group, budget);
+	rx_count = cvm_oct_poll(budget);
 
 	if (rx_count < budget) {
 		/* No more work */
 		napi_complete_done(napi, rx_count);
-		enable_irq(rx_group->irq);
+		enable_irq(OCTEON_IRQ_WORKQ0 + POW_RX_GROUP);
 	}
 	return rx_count;
 }
@@ -434,24 +427,18 @@ static int cvm_oct_napi_poll(struct napi_struct *napi, int budget)
  */
 void cvm_oct_poll_controller(struct net_device *dev)
 {
-	int i;
-
 	if (!atomic_read(&oct_rx_ready))
 		return;
 
-	for (i = 0; i < ARRAY_SIZE(oct_rx_group); i++) {
-		if (!(pow_receive_groups & BIT(i)))
-			continue;
-
-		cvm_oct_poll(&oct_rx_group[i], 16);
-	}
+	cvm_oct_poll(16);
 }
 #endif
 
 void cvm_oct_rx_initialize(void)
 {
-	int i;
 	struct net_device *dev_for_napi = NULL;
+	int ret;
+	int i;
 
 	for (i = 0; i < TOTAL_NUMBER_OF_PORTS; i++) {
 		if (cvm_oct_device[i]) {
@@ -463,80 +450,60 @@ void cvm_oct_rx_initialize(void)
 	if (!dev_for_napi)
 		panic("No net_devices were allocated.");
 
-	for (i = 0; i < ARRAY_SIZE(oct_rx_group); i++) {
-		int ret;
+	netif_napi_add(dev_for_napi, &oct_napi, cvm_oct_napi_poll);
+	napi_enable(&oct_napi);
 
-		if (!(pow_receive_groups & BIT(i)))
-			continue;
+	/* Register an IRQ handler to receive POW interrupts */
+	ret = request_irq(OCTEON_IRQ_WORKQ0 + POW_RX_GROUP,
+			 cvm_oct_do_interrupt, 0, "Ethernet", &oct_napi);
+	if (ret)
+		panic("Could not acquire Ethernet IRQ %d\n",
+		      OCTEON_IRQ_WORKQ0 + POW_RX_GROUP);
+	disable_irq_nosync(OCTEON_IRQ_WORKQ0 + POW_RX_GROUP);
 
-		netif_napi_add(dev_for_napi, &oct_rx_group[i].napi,
-			       cvm_oct_napi_poll);
-		napi_enable(&oct_rx_group[i].napi);
+	/* Enable POW interrupt when our port has at least one packet */
+	if (OCTEON_IS_MODEL(OCTEON_CN68XX)) {
+		union cvmx_sso_wq_int_thrx int_thr;
+		union cvmx_pow_wq_int_pc int_pc;
 
-		oct_rx_group[i].irq = OCTEON_IRQ_WORKQ0 + i;
-		oct_rx_group[i].group = i;
+		int_thr.u64 = 0;
+		int_thr.s.tc_en = 1;
+		int_thr.s.tc_thr = 1;
+		cvmx_write_csr(CVMX_SSO_WQ_INT_THRX(POW_RX_GROUP), int_thr.u64);
 
-		/* Register an IRQ handler to receive POW interrupts */
-		ret = request_irq(oct_rx_group[i].irq, cvm_oct_do_interrupt, 0,
-				  "Ethernet", &oct_rx_group[i].napi);
-		if (ret)
-			panic("Could not acquire Ethernet IRQ %d\n",
-			      oct_rx_group[i].irq);
+		int_pc.u64 = 0;
+		int_pc.s.pc_thr = 5;
+		cvmx_write_csr(CVMX_SSO_WQ_INT_PC, int_pc.u64);
+	} else {
+		union cvmx_pow_wq_int_thrx int_thr;
+		union cvmx_pow_wq_int_pc int_pc;
 
-		disable_irq_nosync(oct_rx_group[i].irq);
+		int_thr.u64 = 0;
+		int_thr.s.tc_en = 1;
+		int_thr.s.tc_thr = 1;
+		cvmx_write_csr(CVMX_POW_WQ_INT_THRX(POW_RX_GROUP), int_thr.u64);
 
-		/* Enable POW interrupt when our port has at least one packet */
-		if (OCTEON_IS_MODEL(OCTEON_CN68XX)) {
-			union cvmx_sso_wq_int_thrx int_thr;
-			union cvmx_pow_wq_int_pc int_pc;
-
-			int_thr.u64 = 0;
-			int_thr.s.tc_en = 1;
-			int_thr.s.tc_thr = 1;
-			cvmx_write_csr(CVMX_SSO_WQ_INT_THRX(i), int_thr.u64);
-
-			int_pc.u64 = 0;
-			int_pc.s.pc_thr = 5;
-			cvmx_write_csr(CVMX_SSO_WQ_INT_PC, int_pc.u64);
-		} else {
-			union cvmx_pow_wq_int_thrx int_thr;
-			union cvmx_pow_wq_int_pc int_pc;
-
-			int_thr.u64 = 0;
-			int_thr.s.tc_en = 1;
-			int_thr.s.tc_thr = 1;
-			cvmx_write_csr(CVMX_POW_WQ_INT_THRX(i), int_thr.u64);
-
-			int_pc.u64 = 0;
-			int_pc.s.pc_thr = 5;
-			cvmx_write_csr(CVMX_POW_WQ_INT_PC, int_pc.u64);
-		}
-
-		/* Schedule NAPI now. This will indirectly enable the
-		 * interrupt.
-		 */
-		napi_schedule(&oct_rx_group[i].napi);
+		int_pc.u64 = 0;
+		int_pc.s.pc_thr = 5;
+		cvmx_write_csr(CVMX_POW_WQ_INT_PC, int_pc.u64);
 	}
+
+	/* Schedule NAPI now. This will indirectly enable the interrupt  */
+	napi_schedule(&oct_napi);
+
 	atomic_inc(&oct_rx_ready);
 }
 
 void cvm_oct_rx_shutdown(void)
 {
-	int i;
+	/* Disable POW interrupt */
+	if (OCTEON_IS_MODEL(OCTEON_CN68XX))
+		cvmx_write_csr(CVMX_SSO_WQ_INT_THRX(POW_RX_GROUP), 0);
+	else
+		cvmx_write_csr(CVMX_POW_WQ_INT_THRX(POW_RX_GROUP), 0);
 
-	for (i = 0; i < ARRAY_SIZE(oct_rx_group); i++) {
-		if (!(pow_receive_groups & BIT(i)))
-			continue;
+	/* Free the interrupt handler */
+	free_irq(OCTEON_IRQ_WORKQ0 + POW_RX_GROUP, cvm_oct_device);
 
-		/* Disable POW interrupt */
-		if (OCTEON_IS_MODEL(OCTEON_CN68XX))
-			cvmx_write_csr(CVMX_SSO_WQ_INT_THRX(i), 0);
-		else
-			cvmx_write_csr(CVMX_POW_WQ_INT_THRX(i), 0);
-
-		/* Free the interrupt handler */
-		free_irq(oct_rx_group[i].irq, cvm_oct_device);
-
-		netif_napi_del(&oct_rx_group[i].napi);
-	}
+	netif_napi_del(&oct_napi);
 }
