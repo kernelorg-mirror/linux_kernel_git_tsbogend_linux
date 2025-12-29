@@ -99,6 +99,4 @@ extern struct net_device *cvm_oct_device[];
 extern atomic_t cvm_oct_poll_queue_stopping;
 extern u64 cvm_oct_tx_poll_interval;
 
-extern int rx_napi_weight;
-
 #endif

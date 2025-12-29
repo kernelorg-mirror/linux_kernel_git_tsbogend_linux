@@ -53,10 +53,6 @@ MODULE_PARM_DESC(receive_group_order, "\n"
 	"\tgroups are taken into use and groups are allocated starting\n"
 	"\tfrom 0. By default, a single group is used.\n");
 
-int rx_napi_weight = 32;
-module_param(rx_napi_weight, int, 0444);
-MODULE_PARM_DESC(rx_napi_weight, "The NAPI WEIGHT parameter.");
-
 /* Mask indicating which receive groups are in use. */
 int pow_receive_groups;
 
