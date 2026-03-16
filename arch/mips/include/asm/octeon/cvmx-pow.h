@@ -2149,9 +2149,9 @@ static inline void cvmx_pow_desched(uint64_t no_sched)
  */
 static inline uint32_t cvmx_pow_tag_compose(uint64_t sw_bits, uint64_t hw_bits)
 {
-	return ((sw_bits & cvmx_build_mask(CVMX_TAG_SW_BITS)) <<
+	return ((sw_bits & GENMASK_U64(CVMX_TAG_SW_BITS, 0)) <<
 			CVMX_TAG_SW_SHIFT) |
-		(hw_bits & cvmx_build_mask(32 - CVMX_TAG_SW_BITS));
+		(hw_bits & GENMASK_U64(32 - CVMX_TAG_SW_BITS, 0));
 }
 
 /**
@@ -2165,7 +2165,7 @@ static inline uint32_t cvmx_pow_tag_compose(uint64_t sw_bits, uint64_t hw_bits)
 static inline uint32_t cvmx_pow_tag_get_sw_bits(uint64_t tag)
 {
 	return (tag >> (32 - CVMX_TAG_SW_BITS)) &
-		cvmx_build_mask(CVMX_TAG_SW_BITS);
+		GENMASK_U64(CVMX_TAG_SW_BITS, 0);
 }
 
 /**
@@ -2179,7 +2179,7 @@ static inline uint32_t cvmx_pow_tag_get_sw_bits(uint64_t tag)
  */
 static inline uint32_t cvmx_pow_tag_get_hw_bits(uint64_t tag)
 {
-	return tag & cvmx_build_mask(32 - CVMX_TAG_SW_BITS);
+	return tag & GENMASK_U64(32 - CVMX_TAG_SW_BITS, 0);
 }
 
 /**

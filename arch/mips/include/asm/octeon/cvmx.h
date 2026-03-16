@@ -107,16 +107,6 @@ static inline uint32_t cvmx_get_proc_id(void)
 #define CVMX_TMP_STR2(x) #x
 
 /**
- * Builds a bit mask given the required size in bits.
- *
- * @bits:   Number of bits in the mask
- * Returns The mask
- */ static inline uint64_t cvmx_build_mask(uint64_t bits)
-{
-	return ~((~0x0ull) << bits);
-}
-
-/**
  * Builds a memory address for I/O based on the Major and Sub DID.
  *
  * @major_did: 5 bit major did
@@ -149,7 +139,7 @@ static inline uint64_t cvmx_build_io_address(uint64_t major_did,
 static inline uint64_t cvmx_build_bits(uint64_t high_bit,
 				       uint64_t low_bit, uint64_t value)
 {
-	return (value & cvmx_build_mask(high_bit - low_bit + 1)) << low_bit;
+	return (value & GENMASK_U64(high_bit - low_bit + 1, 0)) << low_bit;
 }
 
 /**
@@ -172,9 +162,9 @@ static inline phys_addr_t cvmx_ptr_to_phys(void *ptr)
 		 * only 30 bits can be used.
 		 */
 		if ((CAST64(ptr) >> 62) == 3)
-			return CAST64(ptr) & cvmx_build_mask(30);
+			return CAST64(ptr) & GENMASK_U64(30, 0);
 		else
-			return CAST64(ptr) & cvmx_build_mask(40);
+			return CAST64(ptr) & GENMASK_U64(40, 0);
 	} else {
 		return (long)(ptr) & 0x1fffffff;
 	}

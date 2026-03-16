@@ -176,11 +176,11 @@ int __cvmx_helper_rgmii_enable(int interface)
 
 	/* Configure the ASX registers needed to use the RGMII ports */
 	asx_tx.u64 = 0;
-	asx_tx.s.prt_en = cvmx_build_mask(num_ports);
+	asx_tx.s.prt_en = GENMASK_U64(num_ports, 0);
 	cvmx_write_csr(CVMX_ASXX_TX_PRT_EN(interface), asx_tx.u64);
 
 	asx_rx.u64 = 0;
-	asx_rx.s.prt_en = cvmx_build_mask(num_ports);
+	asx_rx.s.prt_en = GENMASK_U64(num_ports, 0);
 	cvmx_write_csr(CVMX_ASXX_RX_PRT_EN(interface), asx_rx.u64);
 
 	/* Configure the GMX registers needed to use the RGMII ports */
