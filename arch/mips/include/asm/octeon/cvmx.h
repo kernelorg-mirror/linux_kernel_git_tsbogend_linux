@@ -305,22 +305,6 @@ static inline void cvmx_send_single(uint64_t data)
 	cvmx_write64(CVMX_IOBDMA_SENDSINGLE, data);
 }
 
-static inline void cvmx_read_csr_async(uint64_t scraddr, uint64_t csr_addr)
-{
-	union {
-		uint64_t u64;
-		struct {
-			uint64_t scraddr:8;
-			uint64_t len:8;
-			uint64_t addr:48;
-		} s;
-	} addr;
-	addr.u64 = csr_addr;
-	addr.s.scraddr = scraddr >> 3;
-	addr.s.len = 1;
-	cvmx_send_single(addr.u64);
-}
-
 /* Return true if Octeon is CN38XX pass 1 */
 static inline int cvmx_octeon_is_pass1(void)
 {
@@ -427,21 +411,6 @@ static inline uint64_t cvmx_get_cycle(void)
 	uint64_t cycle;
 	CVMX_RDHWR(cycle, 31);
 	return cycle;
-}
-
-/**
- * Reads a chip global cycle counter.  This counts CPU cycles since
- * chip reset.	The counter is 64 bit.
- * This register does not exist on CN38XX pass 1 silicion
- *
- * Returns Global chip cycle count since chip reset.
- */
-static inline uint64_t cvmx_get_cycle_global(void)
-{
-	if (cvmx_octeon_is_pass1())
-		return 0;
-	else
-		return cvmx_read64(CVMX_IPD_CLK_COUNT);
 }
 
 /**
