@@ -272,12 +272,6 @@ typedef union {
 
 } cvmx_addr_t;
 
-/* These macros for used by 32 bit applications */
-
-#define CVMX_MIPS32_SPACE_KSEG0 1l
-#define CVMX_ADD_SEG32(segment, add) \
-	(((int32_t)segment << 31) | (int32_t)(add))
-
 /*
  * Currently all IOs are performed using XKPHYS addressing. Linux uses
  * the CvmMemCtl register to enable XKPHYS addressing to IO space from

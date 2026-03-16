@@ -39,11 +39,6 @@ enum cvmx_mips_space {
 	CVMX_MIPS_SPACE_XUSEG = 0LL
 };
 
-/* These macros for use when using 32 bit pointers. */
-#define CVMX_MIPS32_SPACE_KSEG0 1l
-#define CVMX_ADD_SEG32(segment, add) \
-	(((int32_t)segment << 31) | (int32_t)(add))
-
 #define CVMX_IO_SEG CVMX_MIPS_SPACE_XKPHYS
 
 /* These macros simplify the process of creating common IO addresses */
@@ -152,22 +147,18 @@ static inline uint64_t cvmx_build_bits(uint64_t high_bit,
  */
 static inline phys_addr_t cvmx_ptr_to_phys(void *ptr)
 {
-	if (sizeof(void *) == 8) {
-		/*
-		 * We're running in 64 bit mode. Normally this means
-		 * that we can use 40 bits of address space (the
-		 * hardware limit). Unfortunately there is one case
-		 * were we need to limit this to 30 bits, sign
-		 * extended 32 bit. Although these are 64 bits wide,
-		 * only 30 bits can be used.
-		 */
-		if ((CAST64(ptr) >> 62) == 3)
-			return CAST64(ptr) & GENMASK_U64(30, 0);
-		else
-			return CAST64(ptr) & GENMASK_U64(40, 0);
-	} else {
-		return (long)(ptr) & 0x1fffffff;
-	}
+	/*
+	 * We're running in 64 bit mode. Normally this means
+	 * that we can use 40 bits of address space (the
+	 * hardware limit). Unfortunately there is one case
+	 * were we need to limit this to 30 bits, sign
+	 * extended 32 bit. Although these are 64 bits wide,
+	 * only 30 bits can be used.
+	 */
+	if ((CAST64(ptr) >> 62) == 3)
+		return CAST64(ptr) & GENMASK_U64(30, 0);
+	else
+		return CAST64(ptr) & GENMASK_U64(40, 0);
 }
 
 /**
@@ -180,16 +171,10 @@ static inline phys_addr_t cvmx_ptr_to_phys(void *ptr)
  */
 static inline void *cvmx_phys_to_ptr(uint64_t physical_address)
 {
-	if (sizeof(void *) == 8) {
-		/* Just set the top bit, avoiding any TLB ugliness */
-		return CASTPTR(void,
-			       CVMX_ADD_SEG(CVMX_MIPS_SPACE_XKPHYS,
+	/* Just set the top bit, avoiding any TLB ugliness */
+	return CASTPTR(void,
+		       CVMX_ADD_SEG(CVMX_MIPS_SPACE_XKPHYS,
 					    physical_address));
-	} else {
-		return CASTPTR(void,
-			       CVMX_ADD_SEG32(CVMX_MIPS32_SPACE_KSEG0,
-					      physical_address));
-	}
 }
 
 /* The following #if controls the definition of the macro
